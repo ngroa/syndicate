@@ -8,7 +8,8 @@ from discord.ext import commands
 # ============ CONFIG — EDIT THESE ============
 BOT_TOKEN = os.environ["DISCORD_TOKEN"]
 ALLOWED_USER_ID = 810647692170231859          # Your Discord user ID (right-click your name → Copy User ID). Leave 0 for anyone.
-MESSAGE_DELAY_MINUTES = 45  # Delay for /sabotage only (fractional OK, e.g. 0.5 = 30 sec)
+MESSAGE_DELAY_MINUTES = 45.0  # Delay for /sabotage only (fractional OK, e.g. 0.5 = 30 sec)
+AUTO_SKULL_USER_IDS = [810647692170231859, 1395754960548790282]
 # =============================================
 
 MESSAGES = [
@@ -95,6 +96,7 @@ TERM_MESSAGES = [
 ]
 
 intents = discord.Intents.default()
+intents.message_content = True
 bot = commands.Bot(command_prefix="!", intents=intents)
 
 
@@ -107,6 +109,14 @@ async def react_skull(message: discord.Message):
         await message.add_reaction("💀")
     except Exception:
         pass
+
+
+@bot.event
+async def on_message(message: discord.Message):
+    if message.author.bot:
+        return
+    if message.author.id in AUTO_SKULL_USER_IDS:
+        await react_skull(message)
 
 
 @bot.tree.command(name="sabotage", description="Post all sabotage messages randomly in this channel with a delay")

@@ -6,9 +6,10 @@ from discord import app_commands
 from discord.ext import commands
 
 # ============ CONFIG — EDIT THESE ============
-BOT_TOKEN = os.environ["DISCORD_TOKEN"]
+BOT_TOKEN = os.environ["BOT_TOKEN"]
 ALLOWED_USER_ID = 810647692170231859          # Your Discord user ID (right-click your name → Copy User ID). Leave 0 for anyone.
 MESSAGE_DELAY_MINUTES = 30.0  # Delay for /sabotage only (fractional OK, e.g. 0.5 = 30 sec)
+AUTO_SKULL_USER_IDS = [810647692170231859, 1395754960548790282]
 # =============================================
 
 MESSAGES = [
@@ -95,11 +96,27 @@ TERM_MESSAGES = [
 ]
 
 intents = discord.Intents.default()
+intents.message_content = True
 bot = commands.Bot(command_prefix="!", intents=intents)
 
 
 def is_allowed(interaction: discord.Interaction) -> bool:
     return not ALLOWED_USER_ID or interaction.user.id == ALLOWED_USER_ID
+
+
+async def react_skull(message: discord.Message):
+    try:
+        await message.add_reaction("💀")
+    except Exception:
+        pass
+
+
+@bot.event
+async def on_message(message: discord.Message):
+    if message.author.bot:
+        return
+    if message.author.id in AUTO_SKULL_USER_IDS:
+        await react_skull(message)
 
 
 @bot.tree.command(name="sabotage", description="Post all sabotage messages randomly in this channel with a delay")
@@ -118,7 +135,8 @@ async def sabotage(interaction: discord.Interaction):
     )
 
     for msg in shuffled:
-        await interaction.channel.send(msg)
+        sent = await interaction.channel.send(msg)
+        await react_skull(sent)
         await asyncio.sleep(MESSAGE_DELAY_MINUTES * 60)
 
 
@@ -129,7 +147,8 @@ async def send(interaction: discord.Interaction):
         return
 
     msg = random.choice(MESSAGES)
-    await interaction.channel.send(msg)
+    sent = await interaction.channel.send(msg)
+    await react_skull(sent)
     await interaction.response.send_message(f"Sent: {msg}", ephemeral=True)
 
 
@@ -141,7 +160,8 @@ async def say(interaction: discord.Interaction, message: str):
         return
 
     await interaction.response.send_message("Sent.", ephemeral=True)
-    await interaction.channel.send(message)
+    sent = await interaction.channel.send(message)
+    await react_skull(sent)
 
 
 @bot.tree.command(name="t3rm", description="DM a user a random message")
@@ -153,7 +173,8 @@ async def t3rm(interaction: discord.Interaction, user: discord.User):
 
     msg = random.choice(TERM_MESSAGES)
     try:
-        await user.send(msg)
+        dm = await user.send(msg)
+        await react_skull(dm)
         await interaction.response.send_message(f"DM'd {user.mention}: {msg}", ephemeral=True)
     except discord.Forbidden:
         await interaction.response.send_message(
